@@ -1,0 +1,334 @@
+---
+title: '[Statistics] McNemar’s test: paired outcomes versus independent outcomes'
+author: Zhenguo Zhang
+date: '2026-11-13'
+slug: mcnemars-test-paired-outcomes-versus-independent-outcomes
+categories:
+  - Statistics
+tags:
+  - Python
+  - McNemar’s test
+  - Fisher’s exact test
+description: ''
+featured_image: ''
+images: []
+comment: true
+enableLaTeX: true
+---
+
+
+
+<p>Suppose 100 people take a pass/fail test before a treatment and repeat it afterward. The pass rate rises from 45% to 55%. Does that provide evidence that the probability of passing has changed?</p>
+<p>To answer that question, we need to know <strong>which people changed their outcomes</strong>. McNemar’s test uses that pairing. Fisher’s exact test is appropriate for comparing pass rates between two independent groups, such as untreated people and a different set of treated people.</p>
+<div id="when-does-mcnemars-test-apply" class="section level2">
+<h2>When does McNemar’s test apply?</h2>
+<p>Use McNemar’s test when each independent unit contributes <strong>two paired binary outcomes</strong>. Examples include</p>
+<ul>
+<li>the same person measured before and after treatment</li>
+<li>diagnostic tests administered to the same person</li>
+<li>two classifiers evaluated on the same test cases, recording correct/incorrect predictions.</li>
+</ul>
+<p>The observations within a pair may be dependent; the pairs should be independent of one another. The basic test assumes complete pairs and does not handle extra clustering, repeated visits beyond two, or adjustment for covariates.</p>
+<p>McNemar’s null hypothesis is that the two marginal probabilities are equal. For the before/after example:</p>
+<p><span class="math display">\[
+H_0: P(\text{pass before}) = P(\text{pass after}).
+\]</span></p>
+<p>This is often called <em>marginal homogeneity</em>. See the <a href="https://en.wikipedia.org/wiki/McNemar%27s_test">overview of McNemar’s test</a> for its paired-table formulation.</p>
+</div>
+<div id="same-people-versus-independent-groups" class="section level2">
+<h2>Same people versus independent groups</h2>
+<div id="same-people-use-a-table-of-transitions" class="section level3">
+<h3>Same people: use a table of transitions</h3>
+<p>For the 100 people measured twice, suppose we observe:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Before treatment</th>
+<th align="right">After: pass</th>
+<th align="right">After: fail</th>
+<th align="right">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pass</td>
+<td align="right">40</td>
+<td align="right">5</td>
+<td align="right">45</td>
+</tr>
+<tr class="even">
+<td>Fail</td>
+<td align="right">15</td>
+<td align="right">40</td>
+<td align="right">55</td>
+</tr>
+<tr class="odd">
+<td>Total</td>
+<td align="right">55</td>
+<td align="right">45</td>
+<td align="right">100</td>
+</tr>
+</tbody>
+</table>
+<p>Each person appears in exactly one cell. Forty passed both times, 40 failed both times, five changed from pass to fail, and 15 changed from fail to pass.</p>
+<p>The before pass rate is 45/100; the after pass rate is 55/100. The increase is <strong>10 percentage points</strong>. The evidence for change comes from the imbalance between the five people who worsened and the 15 who improved.</p>
+</div>
+<div id="different-people-use-a-table-of-groups-and-outcomes" class="section level3">
+<h3>Different people: use a table of groups and outcomes</h3>
+<p>Now consider a different study: 100 untreated people and 100 other people who received treatment.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Group</th>
+<th align="right">Pass</th>
+<th align="right">Fail</th>
+<th align="right">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Untreated</td>
+<td align="right">45</td>
+<td align="right">55</td>
+<td align="right">100</td>
+</tr>
+<tr class="even">
+<td>Treated</td>
+<td align="right">55</td>
+<td align="right">45</td>
+<td align="right">100</td>
+</tr>
+</tbody>
+</table>
+<p>Each person contributes one outcome. There are no individual transitions to count, so McNemar’s test does not apply. Fisher’s exact test can compare the passing odds between these independent groups, conditioning on the observed table margins. For a binary outcome, equality of passing odds is equivalent to equality of passing probabilities. See the <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.fisher_exact.html">SciPy Fisher exact test documentation</a>.</p>
+<p>The pass rates happen to match the paired study, but the sampling designs differ:</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>McNemar’s test</th>
+<th>Fisher’s exact test for independent groups</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Observations</td>
+<td>Two outcomes per person or matched pair</td>
+<td>One outcome per person</td>
+</tr>
+<tr class="even">
+<td>Table cells</td>
+<td>Joint outcomes within pairs</td>
+<td>Outcomes within separate groups</td>
+</tr>
+<tr class="odd">
+<td>Null hypothesis</td>
+<td>Equal marginal passing probabilities</td>
+<td>Equal passing odds between groups</td>
+</tr>
+<tr class="even">
+<td>Main information</td>
+<td>Changes in opposite directions</td>
+<td>Distribution of outcomes between groups</td>
+</tr>
+</tbody>
+</table>
+<p>Both tests have exact versions. <strong>“Exact” describes the calculation under the assumed sampling model; it does not make an unsuitable sampling model appropriate.</strong></p>
+</div>
+</div>
+<div id="mcnemars-formula" class="section level2">
+<h2>McNemar’s formula</h2>
+<p>Write the paired table as:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Before treatment</th>
+<th align="right">After: pass</th>
+<th align="right">After: fail</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pass</td>
+<td align="right"><span class="math inline">\(a\)</span></td>
+<td align="right"><span class="math inline">\(b\)</span></td>
+</tr>
+<tr class="even">
+<td>Fail</td>
+<td align="right"><span class="math inline">\(c\)</span></td>
+<td align="right"><span class="math inline">\(d\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Here <span class="math inline">\(b\)</span> counts people who worsened and <span class="math inline">\(c\)</span> counts people who improved. The observed difference in passing proportions is</p>
+<p><span class="math display">\[
+\widehat p_{\text{after}}-\widehat p_{\text{before}}
+=\frac{a+c}{N}-\frac{a+b}{N}
+=\frac{c-b}{N}, \qquad N=a+b+c+d.
+\]</span></p>
+<p>The <span class="math inline">\(a\)</span> and <span class="math inline">\(d\)</span> cells are <em>concordant</em>: their outcomes agree. The <span class="math inline">\(b\)</span> and <span class="math inline">\(c\)</span> cells are <em>discordant</em>: their outcomes differ. Under the null, the two directions of change have equal probability.</p>
+<div id="large-sample-approximation" class="section level3">
+<h3>Large-sample approximation</h3>
+<p>The uncorrected McNemar statistic is</p>
+<p><span class="math display">\[
+X^2=\frac{(b-c)^2}{b+c}.
+\]</span></p>
+<p>When the number of discordant pairs is sufficiently large, compare this statistic to a chi-square distribution with one degree of freedom:</p>
+<p><span class="math display">\[
+p=P(\chi^2_1\ge X^2).
+\]</span></p>
+<p>A common continuity-corrected version is</p>
+<p><span class="math display">\[
+X^2_{\text{corrected}}=\frac{(|b-c|-1)^2}{b+c}.
+\]</span></p>
+<p>For <span class="math inline">\(b=5\)</span> and <span class="math inline">\(c=15\)</span>, the uncorrected statistic is <span class="math inline">\(100/20=5\)</span>, giving <span class="math inline">\(p\approx0.025347\)</span>. With the correction, it is <span class="math inline">\(81/20=4.05\)</span>, giving <span class="math inline">\(p\approx0.044171\)</span>.</p>
+<p>The relevant sample size for this approximation is <strong><span class="math inline">\(b+c\)</span>, the number of discordant pairs</strong>, rather than the total number of participants.</p>
+</div>
+<div id="exact-mcnemar-test" class="section level3">
+<h3>Exact McNemar test</h3>
+<p>Conditional on <span class="math inline">\(m=b+c\)</span> discordant pairs, the null assigns probability <span class="math inline">\(1/2\)</span> to each direction of change. Thus</p>
+<p><span class="math display">\[
+B\mid m\sim\operatorname{Binomial}(m,1/2).
+\]</span></p>
+<p>The conventional two-sided exact p-value is</p>
+<p><span class="math display">\[
+p_{\text{exact}}=
+\min\left\{1,\;2\sum_{k=0}^{\min(b,c)}\binom{m}{k}2^{-m}\right\}.
+\]</span></p>
+<p>In our example, <span class="math inline">\(m=20\)</span> and <span class="math inline">\(\min(b,c)=5\)</span>, so</p>
+<p><span class="math display">\[
+p_{\text{exact}}=2\sum_{k=0}^{5}\binom{20}{k}2^{-20}
+=0.0413894653.
+\]</span></p>
+<p>This gives evidence against equal marginal pass probabilities at the conventional 5% level. The observed direction is an increase. A before/after comparison alone does not establish that treatment caused it: practice effects and other changes over time could also explain the difference.</p>
+<p>The <a href="https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html">statsmodels documentation</a> distinguishes the exact binomial calculation from the chi-square approximation and its optional continuity correction.</p>
+</div>
+</div>
+<div id="running-the-python-examples" class="section level2">
+<h2>Running the Python examples</h2>
+<p>This R Markdown document runs Python chunks through the R package <code>reticulate</code>. Install it with <code>install.packages("reticulate")</code> if needed.</p>
+<p>The setup selects the same local Python executable used in the Simpson’s paradox post. Replace this path with your own Python executable or virtual environment before running the chunks. If <code>RETICULATE_PYTHON</code> is set, it takes precedence over <code>use_python()</code>.</p>
+<p>To find <code>python3</code> on your PATH, run:</p>
+<pre class="r"><code>Sys.which(&quot;python3&quot;)</code></pre>
+<p>Install SciPy and statsmodels in the selected Python environment. Replace <code>python</code> below with that environment’s executable if necessary:</p>
+<pre class="bash"><code>python -m pip install scipy statsmodels</code></pre>
+<p>Reticulate runs all Python chunks in a shared session, so imports and objects remain available in subsequent chunks.</p>
+</div>
+<div id="a-python-function" class="section level2">
+<h2>A Python function</h2>
+<p>The following function implements the two-sided test from the two discordant counts. It defaults to the exact calculation and also supports the chi-square approximation.</p>
+<pre class="python"><code>from numbers import Integral
+from scipy.stats import binomtest, chi2
+
+
+def mcnemar_test(b, c, *, exact=True, correction=True):
+    &quot;&quot;&quot;Return a two-sided McNemar p-value.
+
+    b: number changing from pass to fail
+    c: number changing from fail to pass
+    correction applies only when exact=False.
+    &quot;&quot;&quot;
+    for name, count in ((&quot;b&quot;, b), (&quot;c&quot;, c)):
+        if isinstance(count, bool) or not isinstance(count, Integral):
+            raise TypeError(f&quot;{name} must be an integer count&quot;)
+        if count &lt; 0:
+            raise ValueError(f&quot;{name} must be nonnegative&quot;)
+
+    b, c = int(b), int(c)
+    m = b + c
+    if m == 0:
+        # No changes: no evidence against equal marginal probabilities.
+        return 1.0
+
+    if exact:
+        return float(binomtest(b, n=m, p=0.5,
+                               alternative=&quot;two-sided&quot;).pvalue)
+
+    difference = abs(b - c)
+    statistic = (difference - int(correction)) ** 2 / m
+    return float(chi2.sf(statistic, df=1))
+
+
+print(f&quot;Exact:       {mcnemar_test(5, 15):.6f}&quot;)</code></pre>
+<pre><code>## Exact:       0.041389</code></pre>
+<pre class="python"><code>print(f&quot;Uncorrected: {mcnemar_test(5, 15, exact=False, correction=False):.6f}&quot;)</code></pre>
+<pre><code>## Uncorrected: 0.025347</code></pre>
+<pre class="python"><code>print(f&quot;Corrected:   {mcnemar_test(5, 15, exact=False):.6f}&quot;)</code></pre>
+<pre><code>## Corrected:   0.044171</code></pre>
+<p>SciPy’s <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html"><code>binomtest</code></a> supplies the exact binomial p-value. Using a distribution function avoids calculating large binomial coefficients directly. When there are no discordant pairs, the function explicitly returns 1; the chi-square formula itself would divide by zero.</p>
+<p>For an existing implementation that accepts the whole paired table:</p>
+<pre class="python"><code>from statsmodels.stats.contingency_tables import mcnemar
+
+paired_table = [[40, 5], [15, 40]]
+result = mcnemar(paired_table, exact=True)
+print(f&quot;statsmodels: {result.pvalue:.6f}&quot;)</code></pre>
+<pre><code>## statsmodels: 0.041389</code></pre>
+</div>
+<div id="what-happens-if-we-use-fishers-test-on-the-paired-data" class="section level2">
+<h2>What happens if we use Fisher’s test on the paired data?</h2>
+<p>There are two distinct ways to do this, and they answer different questions.</p>
+<div id="mistake-1-discard-the-pairing" class="section level3">
+<h3>Mistake 1: discard the pairing</h3>
+<p>We could collapse the paired observations into a before/after table:</p>
+<pre class="python"><code>from scipy.stats import fisher_exact
+
+# These rows contain measurements from the SAME 100 people.
+before_after = [[45, 55], [55, 45]]
+result = fisher_exact(before_after, alternative=&quot;two-sided&quot;)
+print(f&quot;Fisher after discarding pairs: {result.pvalue:.6f}&quot;)</code></pre>
+<pre><code>## Fisher after discarding pairs: 0.202982</code></pre>
+<p>The calculation treats the rows as independent samples, even though each person contributes to both. It loses the information that only 20 people changed outcomes, with improvements outnumbering declines three to one.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Analysis of the paired study</th>
+<th align="right">Two-sided p-value</th>
+<th>Below 0.05?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Exact McNemar</td>
+<td align="right">0.041389</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>Fisher after discarding pairs</td>
+<td align="right">0.202982</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>If these counts actually came from the <strong>two independent groups</strong> described earlier, the Fisher calculation would be appropriate. Its use is inappropriate here because the observations are paired. The numerical example shows how ignoring pairing can change a conclusion; it does not imply that Fisher always produces a larger p-value.</p>
+</div>
+<div id="mistake-2-pass-the-paired-transition-table-directly-to-fisher" class="section level3">
+<h3>Mistake 2: pass the paired transition table directly to Fisher</h3>
+<p>Another tempting approach is to give Fisher the original table:</p>
+<pre class="python"><code>paired_table = [[40, 5], [15, 40]]
+result = fisher_exact(paired_table, alternative=&quot;two-sided&quot;)
+print(f&quot;Fisher on transitions: {result.pvalue:.6e}&quot;)</code></pre>
+<pre><code>## Fisher on transitions: 3.436170e-10</code></pre>
+<pre class="python"><code># Fisher on transitions: 3.436170e-10</code></pre>
+<p>Here each person contributes once, so Fisher can test an association between that person’s before and after outcomes, assuming people are independent. But that is <strong>a different hypothesis</strong> from equal before/after pass probabilities.</p>
+<p>Its odds ratio is</p>
+<p><span class="math display">\[
+\frac{ad}{bc}=\frac{40\times40}{5\times15}=21.3333.
+\]</span></p>
+<p>The tiny p-value indicates strong evidence of association: people who passed before were more likely to pass afterward than people who failed before. It does not test whether the overall pass rate changed.</p>
+<p>The hypotheses make the distinction explicit:</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{McNemar:}\quad &amp;P(\text{pass before, fail after})
+=P(\text{fail before, pass after}),\\
+\text{Fisher on transitions:}\quad &amp;\text{before outcome and after outcome are independent}.
+\end{aligned}
+\]</span></p>
+<p>Strong association can coexist with identical marginal pass probabilities. For example, the transition table <code>[[45, 5], [5, 45]]</code> has 50% passing at each time and an exact McNemar p-value of 1, despite strong agreement between measurements.</p>
+<p>Choose the table and test from the study design and the question: **for a change in binary test.</p>
+</div>
+</div>
